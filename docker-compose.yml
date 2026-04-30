@@ -7,8 +7,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-bookworm}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bookworm}
       POSTGRES_DB: ${POSTGRES_DB:-bookworm}
+    # Bind only to loopback so the DB is never reachable from outside the host.
+    # Override POSTGRES_BIND in .env if you need a different listen address.
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

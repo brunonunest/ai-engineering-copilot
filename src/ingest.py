@@ -42,6 +42,9 @@ def run() -> None:
 
     conn = db.get_conn()
     try:
+        book_id = db.upsert_book(conn, BOOK_TITLE)
+        log.info("book registered: id=%s title=%s", book_id, BOOK_TITLE)
+
         total = len(chunks)
         num_batches = (total + EMBED_BATCH_SIZE - 1) // EMBED_BATCH_SIZE
         inserted = 0
@@ -56,14 +59,17 @@ def run() -> None:
 
             rows = (
                 (
-                    c.metadata.get("book_title", BOOK_TITLE),
-                    {"chapter": c.metadata.get("chapter"), "page": c.metadata.get("page")},
+                    {
+                        "chapter": c.metadata.get("chapter"),
+                        "page": c.metadata.get("page"),
+                        "is_reference": c.metadata.get("is_reference", False),
+                    },
                     c.text,
                     v,
                 )
                 for c, v in zip(batch, vectors)
             )
-            written = db.insert_chunks(conn, rows)
+            written = db.insert_chunks(conn, book_id, rows)
             inserted += written
             log.info("inserted batch %d/%d (running total: %d/%d)",
                      b + 1, num_batches, inserted, total)

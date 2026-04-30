@@ -25,6 +25,23 @@ _HEADERS_TO_SPLIT_ON = [
 _HEADER_KEYS = ("h1", "h2", "h3", "h4", "h5", "h6")
 _EMPHASIS_RE = re.compile(r"(\*\*|__|\*|_)")
 
+# Chapters that hold reference / front-matter / back-matter content rather
+# than substantive prose. Tagged so retrieval can filter them out.
+_REFERENCE_CHAPTER_PATTERNS: tuple[re.Pattern, ...] = (
+    re.compile(r"^Index$", re.IGNORECASE),
+    re.compile(r"^Table of Contents$", re.IGNORECASE),
+    re.compile(r"^Praise\b", re.IGNORECASE),
+    re.compile(r"^Learn from experts", re.IGNORECASE),
+)
+
+
+def _is_reference(chapter: str | None, book_title: str) -> bool:
+    if not chapter:
+        return False
+    if chapter.strip().lower() == book_title.strip().lower():
+        return True
+    return any(p.match(chapter) for p in _REFERENCE_CHAPTER_PATTERNS)
+
 
 def _clean_header_text(text: str | None) -> str | None:
     if not text:
@@ -92,6 +109,7 @@ def chunk_pages(pages: list[dict], book_title: str) -> list[Chunk]:
                             "book_title": book_title,
                             "chapter": current_chapter,
                             "page": page_num,
+                            "is_reference": _is_reference(current_chapter, book_title),
                         },
                     )
                 )
@@ -112,6 +130,7 @@ def chunk_pages(pages: list[dict], book_title: str) -> list[Chunk]:
                             "book_title": book_title,
                             "chapter": current_chapter,
                             "page": page_num,
+                            "is_reference": _is_reference(current_chapter, book_title),
                         },
                     )
                 )
