@@ -1,0 +1,31 @@
+services:
+  db:
+    # pgvector's Postgres image includes the vector extension needed for
+    # semantic search over embedding columns.
+    image: pgvector/pgvector:pg16
+    container_name: bookworm-db
+    restart: unless-stopped
+    environment:
+      # Defaults match src/config.py and .env.example for a frictionless local
+      # portfolio setup.
+      POSTGRES_USER: ${POSTGRES_USER:-bookworm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bookworm}
+      POSTGRES_DB: ${POSTGRES_DB:-bookworm}
+    # Bind only to loopback so the DB is never reachable from outside the host.
+    # Override POSTGRES_BIND in .env if you need a different listen address.
+    ports:
+      - "${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Keep database data between container restarts.
+      - pgdata:/var/lib/postgresql/data
+      # Initialize extensions, tables, triggers, and indexes on first startup.
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Lets developers and scripts wait until Postgres is ready for ingestion.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bookworm} -d ${POSTGRES_DB:-bookworm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

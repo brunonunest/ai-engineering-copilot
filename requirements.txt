@@ -1,0 +1,14 @@
+# Converts PDFs into markdown while preserving page-level structure.
+pymupdf4llm
+
+# Splits markdown into retrieval-sized chunks with overlap.
+langchain-text-splitters
+
+# Calls the embeddings API that turns text chunks into vectors.
+openai
+
+# Connects Python to Postgres; the binary extra eases local installation.
+psycopg[binary]
+
+# Loads local .env settings for developer-friendly configuration.
+python-dotenv
