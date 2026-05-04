@@ -1,3 +1,11 @@
+"""Text cleanup for PDF artifacts that would otherwise pollute retrieval.
+
+Embeddings should represent the book's content, not repeated headers, footers,
+page numbers, or publisher branding. Removing that repeated chrome improves
+both semantic search and keyword search because common noise is no longer
+treated as meaningful context.
+"""
+
 import re
 
 # O'Reilly PDFs have predictable chrome on every page: chapter-name running
@@ -16,14 +24,17 @@ COMMON_NOISE_PATTERNS: list[str] = [
     r"^\s*Chapter\s+\d+\s*$",
 ]
 
+# Compile once at import time so each page can be cleaned cheaply during ingest.
 _COMPILED = [re.compile(p, re.MULTILINE | re.IGNORECASE) for p in COMMON_NOISE_PATTERNS]
 _MULTI_BLANK = re.compile(r"\n{3,}")
 
 
 def clean_markdown(md: str) -> str:
-    """Strip O'Reilly header/footer/page-number chrome from a page's markdown."""
+    """Strip repeated PDF chrome while preserving the page's real prose."""
     out = md
     for pat in _COMPILED:
         out = pat.sub("", out)
+    # After deleting whole lines, collapse large gaps so chunking sees normal
+    # paragraph spacing instead of artificial whitespace.
     out = _MULTI_BLANK.sub("\n\n", out)
     return out.strip()
